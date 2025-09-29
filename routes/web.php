@@ -8,7 +8,7 @@ use App\Http\Controllers\Admin\PlotAdminController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use Inertia\Inertia;
 
-Route::get('/', [PublicController::class,'landing'])->name('landing');
+Route::get('/', [PublicController::class,'Landing'])->name('landing');
 Route::get('/Public/Apply', [ApplicationController::class, 'create'])->name('apply.create');
 Route::post('/Public/Apply', [ApplicationController::class, 'store'])->name('apply.store');
 
@@ -18,17 +18,30 @@ Route::get('/login', [AuthenticatedSessionController::class, 'create'])
 Route::post('/login', [AuthenticatedSessionController::class, 'store']);
 
 // Logout
-Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
+Route::match(['post', 'get'], '/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->name('logout');
 
 // admin (auth middleware)
 Route::middleware(['auth', 'verified'])->group(function() {
-    Route::prefix('admin')->middleware(['auth'])->group(function(){
-    Route::get('/', [ApplicationAdminController::class,'index'])->name('admin.dashboard');
-    Route::get('/applications', [ApplicationAdminController::class,'index'])->name('admin.apps.index');
-    Route::get('/applications/{application}', [ApplicationAdminController::class,'show'])->name('admin.apps.show');
-    Route::post('/applications/{application}/approve', [ApplicationAdminController::class,'approve'])->name('admin.apps.approve');
-    Route::post('/applications/{application}/deny', [ApplicationAdminController::class,'deny'])->name('admin.apps.deny');
+    Route::get('/dashboard', [ApplicationAdminController::class,'index'])->name('admin.dashboard');
+    Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
+    Route::get('/applications', [ApplicationAdminController::class, 'index'])->name('admin.applications.index');
+    Route::get('/applications/{application}', [ApplicationAdminController::class, 'show'])->name('admin.applications.show');
+    Route::post('/applications', [ApplicationAdminController::class,'store'])->name('admin.applications.store');
+    Route::patch('/applications/{application}', [ApplicationAdminController::class,'update'])->name('admin.applications.update');
+    Route::delete('/applications/{application}', [ApplicationAdminController::class,'destroy'])->name('admin.applications.destroy');
+
+    // approve & deny routes
+    Route::post('/applications/{application}/approved', [ApplicationAdminController::class, 'approve'])->name('admin.applications.approve');
+    Route::post('/applications/{application}/denied', [ApplicationAdminController::class, 'deny'])->name('admin.applications.deny');
+});
+    Route::post('/applications/{application}/status', [ApplicationAdminController::class, 'updateStatus'])
+     ->name('applications.updateStatus');
+    Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/admin/map', function () {
+        return Inertia::render('Admin/MapView');
+    })->name('admin.map');
+});
 
     // plots
     Route::get('/plots', [PlotAdminController::class,'index'])->name('admin.plots.index'); // returns data + page
@@ -37,5 +50,4 @@ Route::middleware(['auth', 'verified'])->group(function() {
     Route::patch('/plots/{plot}', [PlotAdminController::class,'update'])->name('admin.plots.update');
     Route::delete('/plots/{plot}', [PlotAdminController::class,'destroy'])->name('admin.plots.destroy');
     });
-});
 require __DIR__.'/auth.php';

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Mail;
 class ApplicationAdminController extends Controller {
     public function index() {
         $apps = Application::latest()->paginate(20);
-        return Inertia::render('Admin/Applications/Index', ['applications'=>$apps]);
+        return Inertia::render('Admin/Applications', ['applications'=>$apps]);
     }
 
     public function show(Application $application) {
@@ -59,5 +59,54 @@ class ApplicationAdminController extends Controller {
 
         return back()->with('success','Application denied; applicant has been notified.');
     }
+
+    public function updateStatus(Request $request, Application $application)
+{
+    $request->validate([
+        'status' => 'required|in:approved,denied',
+    ]);
+
+    $application->status = $request->status;
+    $application->save();
+
+    return redirect()->back()->with('success', 'Application status updated successfully.');
+}
+public function store(Request $request)
+{
+    $data = $request->validate([
+        'applicant_name'=>'required|string|max:255',
+        'applicant_email'=>'required|email',
+        'service_type'=>'required|in:Lawn Lot,Garden Lot,Mausoleum,Ossuary',
+        'status'=>'nullable|string',
+        'remarks'=>'nullable|string',
+    ]);
+
+    Application::create($data);
+
+    return back()->with('success', 'Application created successfully.');
+}
+
+public function update(Request $request, Application $application)
+{
+    $data = $request->validate([
+        'applicant_name'=>'required|string|max:255',
+        'applicant_email'=>'required|email',
+        'service_type'=>'required|in:Lawn Lot,Garden Lot,Mausoleum,Ossuary',
+        'status'=>'nullable|string',
+        'remarks'=>'nullable|string',
+    ]);
+
+    $application->update($data);
+
+    return back()->with('success', 'Application updated successfully.');
+}
+
+public function destroy(Application $application)
+{
+    $application->delete();
+
+    return back()->with('success', 'Application deleted successfully.');
+}
+
 }
 

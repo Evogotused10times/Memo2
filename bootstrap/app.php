@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'isAdmin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
         ]);
         $middleware->alias([
-        'role' => \App\Http\Middleware\RoleMiddleware::class,
+        //'role' => \App\Http\Middleware\RoleMiddleware::class,
         'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
         ]);
 
