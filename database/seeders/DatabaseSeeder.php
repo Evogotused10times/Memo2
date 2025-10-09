@@ -14,8 +14,9 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // User::factory(10)->create();
-        $this->call(AdminUserSeeder::class);
-        $this->call(SectionSeeder::class);
+        $this->call([AdminUserSeeder::class,
+                    SectionSeeder::class,
+                    PlotSeeder::class,]);
 
         User::factory()->create([
             'name' => 'Test User',

@@ -11,10 +11,15 @@ use App\Mail\ApplicationStatusToApplicant;
 use Illuminate\Support\Facades\Mail;
 
 class ApplicationAdminController extends Controller {
-    public function index() {
-        $apps = Application::latest()->paginate(20);
-        return Inertia::render('Admin/Applications', ['applications'=>$apps]);
-    }
+  public function index()
+{
+    return Inertia::render('Admin/Applications', [
+        'applications'   => \App\Models\Application::latest()->paginate(10),
+        'availablePlots' => \App\Models\Plot::where('status', 'vacant')->orderBy('id')->get(['id','lot_number']),
+    ]);
+}
+
+
 
     public function show(Application $application) {
         return Inertia::render('Admin/Applications/Show', [
@@ -23,32 +28,50 @@ class ApplicationAdminController extends Controller {
         ]);
     }
 
-    public function approve(Request $request, Application $application) {
-        $data = $request->validate([
-            'assigned_plot_id'=>'required|exists:plots,id',
-            'admin_notes'=>'nullable|string'
-        ]);
+    public function approve(Request $request, Application $application)
+{
+    $request->validate([
+        'assigned_plot_id' => 'nullable|exists:plots,id',
+        'admin_notes'      => 'nullable|string|max:255',
+    ]);
 
-        // assign plot & mark as occupied
-        $plot = Plot::find($data['assigned_plot_id']);
-        $plot->update([
-            'status'=>'occupied',
-            'occupant_name'=>$application->deceased_name,
-            'occupant_contact'=>$application->applicant_phone,
-        ]);
+    $plotId = $request->assigned_plot_id;
 
-        $application->update([
-            'status'=>'approved',
-            'assigned_plot_id'=>$plot->id,
-            'admin_notes'=>$data['admin_notes'] ?? null,
-        ]);
-
-        // notify applicant by email
-        Mail::to($application->applicant_email)
-            ->send(new \App\Mail\ApplicationStatusToApplicant($application));
-
-        return back()->with('success','Application approved and plot assigned.');
+    // If Lawn, allow auto-assign when nothing selected
+    if ($application->service_type === 'Lawn Lot' && ! $plotId) {
+        $plotId = Plot::query()
+            ->where('status', 'vacant')
+            ->whereHas('section', fn($q) => $q->where('type', 'lawn')) // if you tag sections
+            ->orderBy('id')
+            ->value('id');
     }
+
+    // If Mausoleum/Garden/Ossuary, a specific plot is expected
+    if (in_array($application->service_type, ['Mausoleum','Garden Lot','Ossuary']) && ! $plotId) {
+        return back()->withErrors(['assigned_plot_id' => 'Please choose a plot for this service type.']);
+    }
+
+    // Update plot if selected/auto-selected
+    if ($plotId) {
+        $plot = Plot::findOrFail($plotId);
+        $plot->update([
+            'status'         => 'occupied',
+            'occupant_name'  => $application->deceased_name,
+            'occupant_contact' => $application->applicant_phone,
+        ]);
+    }
+
+    $application->update([
+        'status'          => 'approved',
+        'assigned_plot_id'=> $plotId,
+        'admin_notes'     => $request->admin_notes,
+    ]);
+
+    // (Optional) notify applicant via mail/notification
+
+    return back()->with('success','Application approved.');
+}
+
 
     public function deny(Request $request, Application $application) {
         $data = $request->validate(['admin_notes'=>'nullable|string']);

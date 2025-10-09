@@ -1,10 +1,18 @@
 <?php
 
 namespace App\Models;
+
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-class Section extends Model {
-    protected $fillable = ['name','description','color'];
-    public function plots() { return $this->hasMany(Plot::class); }
+class Section extends Model
+{
+    use HasFactory;
+
+    protected $fillable = ['code', 'name'];
+
+    public function plots()
+    {
+        return $this->hasMany(Plot::class);
+    }
 }
-

@@ -34,6 +34,13 @@ class ApplicationController extends Controller {
             'preferred_plots.*.lot_number'=>'nullable|string',
             'terms'=>'nullable|string',
             'remarks'=>'nullable|string',
+            'allow_auto_assign' => 'nullable|boolean',
+            'selection_mode'    => 'nullable|in:staff-guided,map,near-family',
+            'family_reference'  => 'nullable|string|max:255',
+            'rites'             => 'nullable|string|max:50',
+            'rites_notes'       => 'nullable|string',
+            'wake_pref'         => 'nullable|string|max:100',
+            'interment_window'  => 'nullable|string|max:100',
         ]);
 
         $app = Application::create($data);

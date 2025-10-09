@@ -1,22 +1,19 @@
 <?php
 
-// database/migrations/2025_01_01_000001_create_sections_table.php
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
-    public function up() {
+    public function up(): void {
         Schema::create('sections', function (Blueprint $table) {
             $table->id();
-            $table->string('name'); // e.g. "Lawn", "Garden A"
-            $table->text('description')->nullable();
-            $table->string('color')->nullable(); // optional default color for the section
+            $table->string('code', 10)->unique();  // e.g. "A", "B1"
+            $table->string('name')->nullable();    // e.g. "Section A"
             $table->timestamps();
         });
     }
-
-    public function down() {
+    public function down(): void {
         Schema::dropIfExists('sections');
     }
 };
